@@ -17,11 +17,23 @@ from PyQt5.QtWidgets import (
 FILE_NAME = "aet_sign_data.json"
 
 class AetherModel:
-    def __init__(self):
-        pass
+    def load_model(self):
+        try:
+            self.model_path = "aether_ai.joblib"
+            self.aet_ai = joblib.load(self.model_path)
+        except FileNotFoundError:
+            QMessageBox.information(self, "Error", "File not found")
+            self.aet_ai = None
+        except Exception as e:
+            QMessageBox.critical(self, "Error", f"An error occurred: {e}")
+            self.aet_ai = None
+        return self.aet_ai
 
     def model_predict(self):
-        pass
+        self.aet = self.load_model()
+        self.data = np.array([self.central, self.memory, self.battery]).reshape(1, -1)
+        self.pred = self.aet.predict(self.data)
+        return self.pred
 
 class CentralUsage(QWidget):
     def __init__(self):

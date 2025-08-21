@@ -17,7 +17,7 @@ from PyQt5.QtWidgets import (
 FILE_NAME = "aet_sign_data.json"
 
 class AetherModel:
-    def load_model(self):
+    def path(self):
         try:
             self.model_path = "aether_ai.joblib"
             self.aet_ai = joblib.load(self.model_path)
@@ -30,7 +30,7 @@ class AetherModel:
         return self.aet_ai
 
     def model_predict(self):
-        self.aet = self.load_model()
+        self.aet = self.path()
         self.data = np.array([self.central, self.memory, self.battery]).reshape(1, -1)
         self.pred = self.aet.predict(self.data)
         return self.pred
@@ -249,7 +249,36 @@ class SignIn(QWidget):
         layout.addLayout(button_layout)
 
     def sign_in(self):
-        pass
+        self.is_sign = False
+
+        self.user_data = {
+            "name": self.name_input.text(),
+            "email": self.email_input.text(),
+            "password": self.password_input.text()
+        }
+
+        if os.path.exists(FILE_NAME):
+            with open(FILE_NAME, "r") as file:
+                try:
+                    data = json.load(file)
+                except json.JSONDecodeError:
+                    data = []
+        else:
+            data = []
+        for user in data:
+            if (user["name"] == self.user_data["name"] and
+                user["email"] == self.user_data["email"] and
+                user["password"] == self.user_data["password"]):
+                self.is_sign = True
+                break
+        if self.is_sign:
+            QMessageBox.information(self, "Success", "Sign In Successful")
+            self.main_window = AetherMain()
+            self.main_window.show()
+            self.close()
+        else:
+            QMessageBox.warning(self, "Warning", "Sign In Failed. Please check your credentials.")
+            SignUp.__init__()
 
 class SignUp(QWidget):
     def __init__(self):
@@ -286,8 +315,18 @@ class SignUp(QWidget):
         email_layout.addWidget(email_label)
         email_layout.addWidget(self.email_input)
 
+        password_layout = QHBoxLayout()
+        password_label = QLabel("Password:", self)
+        password_label.setMinimumWidth(100)
+        self.password_input = QLineEdit(self)
+        self.password_input.setEchoMode(QLineEdit.Password)
+        self.password_input.setPlaceholderText("Please enter your password")
+        password_layout.addWidget(password_label)
+        password_layout.addWidget(self.password_input)
+
         button_layout = QHBoxLayout()
         self.sign_up_button = QPushButton("Sign Up", self)
+        self.sign_up_button.setToolTip("Sign Up to Aether AI Application")
         self.sign_up_button.clicked.connect(self.sign_up)
         button_layout.addWidget(self.sign_up_button)
 
@@ -296,7 +335,34 @@ class SignUp(QWidget):
         layout.addLayout(button_layout)
 
     def sign_up(self):
-        SignIn.sign_in(self)
+        if self.check_sign() == True:
+            SignIn.sign_in(self)
+        else:
+            QMessageBox.warning(self, "Warning", "Sign Up Failed")
+
+    def check_sign(self):
+        self.is_sign = False
+        self.user_data = {
+            "name" : self.name_input.text(),
+            "email" : self.email_input.text(),
+            "password" : self.password_input.text()
+        }
+
+        if os.path.exists(FILE_NAME):
+            with open(FILE_NAME, "r") as file:
+                try:
+                    data = json.load(file)
+                except json.JSONDecodeError:
+                    data = []
+        else:
+            data = []
+
+        data.append(self.user_data)
+        with open(FILE_NAME, "w") as file:
+            json.dump(data, file, indent=4)
+            self.is_sign = True
+
+        return self.is_sign
 
 class AetherSign(QWidget):
     def __init__(self):

@@ -194,6 +194,9 @@ class AetherMain(QMainWindow):
         if reply == QMessageBox.Yes:
             QApplication.quit()
 
+    def show_warning_event(self):
+        pass
+
 class SignIn(QWidget):
     def __init__(self):
         super(SignIn, self).__init__()
